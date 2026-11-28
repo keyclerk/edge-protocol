@@ -89,7 +89,7 @@ One signing mode: every signature is over exact bytes, and no verifier ever seri
 signature. Two shapes, both JSON [RFC8259]:
 - **sealed** `{"bytes": base64(canonical JSON), "signature": hex, "key": hex, "key_id": hex16}`, exactly these members;
   the object inside names its `format` and the signer's `key_id`. Formats: `kc-edge-bundle-v3`, `kc-edge-ceiling-v2`
-  (sealed by the officer), `kc-edge-ended-v2`, `kc-edge-carried-v1`, `kc-edge-key-rollover-v1`,
+  (sealed by the officer), `kc-edge-ended-v2`, `kc-edge-carried-v1`, `kc-edge-key-rollover-v2` (1.6; v1 refused),
   `kc-edge-escrow-ack-v1`, `kc-edge-escrow-status-v1`, `kc-edge-evidence-ack-v1`, `kc-edge-email-v1`, `kc-edge-time-v1`, `kc-policy-release-v1`.
 - **multi-signed** `{"bytes": ..., "signatures": [{"key", "key_id", "signature"}]}`: signed by exactly the keys named
   (each once, no other); the object inside names its `format`. Format: `kc-edge-officer-v2`.
@@ -110,7 +110,8 @@ visit_leases [{lease_id, person, username, key_id, public_key, ssh_key, targets,
 ceiling (the officer's sealed kc-edge-ceiling-v2, exactly as sealed) | null,
 policy {modules {edge, ceiling: {sha256}}, release (sealed manifest) | null, entrypoints},
 governed_roles [{displayName, externalId?}] (optional, version 1.1),
-records_head {revision, head, size?} (optional, version 1.4)
+records_head {revision, head, size?} (optional, version 1.4),
+dropped [{lease_id | null, why [text]}] (optional, version 1.6)
 ```
 
 The newest bundle is complete: anything the edge holds that is not in it has ended. A verifier refuses: a wrong
@@ -126,6 +127,13 @@ than `min(horizon of its class, ceiling.max_offline_hours)`. A lease of a class 
 visit lease lives in its own window, passes the ceiling policy too
 (kind visit: its window within `ceiling.max_offline_hours`, and an edge assured by its ceiling and its own
 attestation), and is not revoked. The ceiling policy judges a lease or visit lease by its `hours`: the time from its `from` to its `until` in whole hours rounded up, at least one (version 1.4; earlier versions rounded down, so a lease up to 59 minutes over `max_lease_hours` passed). A lost answer: `GET /api/v1/edge/bundle?serial=N` returns the same bundle.
+
+`dropped` (version 1.6) says what the signer left out of this bundle and why: each entry names a lease, or `null`
+for a reason that holds for the whole edge (a refused ceiling, an officer who is not independent of the core), with
+one to four reasons of at most 200 characters; at most 100 entries. It informs, it never grants: an edge shows it
+(why a person has no access here) and never derives a lease from it. A verifier refuses a bundle whose `dropped` is
+present but malformed or null. Before 1.6 the reasons were only in the desk's view of the edge, taken at the edge's
+last pull, so an edge could not say why it held no lease.
 
 Waiting for the next bundle (version 1.2): `GET /api/v1/edge/bundle?after=<serial>&wait=<seconds>`, both in
 the signed path. `after` is the serial of the newest bundle the edge accepted, `wait` whole seconds from 1, held to
@@ -167,12 +175,12 @@ version 1.5, `now_start` (the earlier reading: starts, section 1). Run `conforma
 |---|---|---|
 | `POST /edge/report` | `{applied_serial, attestation {profile, ...}, drift [text]}`, and from version 1.4, each optional: `records_head` (the bundle's, echoed), `removals [{lease_id, system, at}]` and `bastion {product, version, capabilities [token], adapter? [token]}` (section 7.1) | `{ok}`; the profile is claimed until quotes are verified; a change raises an incident, as does a change of the declared bastion |
 | `POST /edge/relay` | `{key_id, envelope, purpose: "lease:<id>"}` to a holder of that lease; envelope context equal to purpose | `{relay_id}` |
-| `POST /edge/escrow` | `{system, item_id, envelopes [{key_id, envelope}] x2}` to designated custodians; context `escrow:<system>:<item>` | sealed escrow ack |
-| `GET /edge/escrow/{item}` | | sealed status; forget the value only when `confirmed` |
+| `POST /edge/escrow` | `{system, item_id, envelopes [{key_id, envelope}] x2}` to designated custodians; context `escrow:<system>:<item>` | sealed escrow ack, once the checking signer recorded the digest of both halves and their two custodians |
+| `GET /edge/escrow/{item}` | | sealed status; forget the value only when `confirmed`, which the signer sets once it counted both custodians' own fresh sign-ins over the item's digest |
 | `GET /edge/lease/{lease_id}/email` | | sealed `kc-edge-email-v1` `{edge, lease_id, person, email, nonce, issued}` for a lease live on this edge (version 1.3); check the bundle key, this edge and lease, and that `nonce` is your request's own; use the address to set the credential and keep it nowhere; `email` null when the broker holds no verified address; 404 when the lease is not live here, 429 beyond six a minute per lease |
 | `GET /edge/time` | | sealed `kc-edge-time-v1` `{edge, nonce, issued}` (version 1.5): the desk's time for this signed request; check the bundle key, this edge, that `nonce` is your request's own and that it arrived within 30 seconds on your boot clock; after a reboot your trusted time is anchored at `issued`, and only then is a bundle live again (section 1) |
 | `POST /edge/incident` | `{kind, system, at, detail, log_sha256}`; kinds `break_glass_used`, `drift`, `evidence_floor`, `bind_without_session`, `lease_ended_early`, `other`. `lease_ended_early` (version 1.4) adds `lease_id` and needs `system` (the bastion) and `at` (a time with its zone, such as `2026-11-04T09:30:00Z`): the bastion took away the lease's assignment before the lease's `until`. Report only a lease of the last bundle; one the desk no longer lists, or an end at or after `until`, is refused | `{incident_id}` |
-| `POST /edge/evidence` | `{entries [{seq, prev, sha256, size, session, at, lease_id?}]}`, a chain: `prev` is sha256 of the previous entry's canonical bytes; `lease_id` (version 1.4) names the lease the session ran under | sealed ack up to a sequence; a resend is no change |
+| `POST /edge/evidence` | `{entries [{seq, prev, sha256, size, session, at, lease_id?}]}`, a chain: `prev` is sha256 of the previous entry's canonical bytes; `lease_id` (version 1.4) names the lease the session ran under | sealed ack up to a sequence: the head of the chain the checking signer itself continued; forget recordings only up to an acknowledged `up_to_seq` whose `head` is your own chain's there; a resend is no change |
 | `GET /edge/evidence` | | sealed head |
 
 A bastion adapter that knows settings of its bastion which take a lease's assignment away early (a sign-in that
@@ -267,8 +275,11 @@ reads the code over a call-back. The node recomputes it. Every unlock is a logge
   notice never ends a later enrolment.
 - **Silence**: no pull for `pull_max_hours` (24 by default) raises one silence incident at the desk.
 - **Incidents**: up to 60 an hour from an edge; the officer or the security officer closes them.
-- **Bundle key rollover**: `GET /edge-key` carries `rollover` when the key changed: a sealed `kc-edge-key-rollover-v1`
-  signed by the old key naming the new; the edge checks it against its pin.
+- **Bundle key rollover** (version 1.6): `GET /edge-key?edge=ID` carries the edge's own `rollover` when the key
+  changed: a `kc-edge-key-rollover-v2` `{format, edge, old_key, new_key, at}`, multi-signed by exactly two keys, the
+  old bundle key and the edge's officer key, both as the edge pinned them. The edge checks both signatures, that `edge`
+  is its own and `old_key` its pinned key, then pins `new_key`. A `kc-edge-key-rollover-v1`, signed by the old key
+  alone, is refused: whoever stole that key could otherwise move every edge to their own (KeyClerk #41, F6).
 
 ## 12. TPM attestation
 An assured edge proves three things; until it has, it gets what a basic edge gets (no visit leases, no offline grants).
@@ -291,7 +302,7 @@ An assured edge proves three things; until it has, it gets what a basic edge get
 `conformance/edge.json`: the policy cases, the bundle verifier, and the families `statements` (multi-signed),
 `ceilings` (sealed), `ended`, `unlock` (both sides reach one code, or both refuse), `module_bytes`, `requests`
 (section 3), `email` (section 7, version 1.3), `ceiling_hours` (section 5, version 1.4), `reports` (sections 7.1 and 7.3, versions 1.4 and 1.5), `relays`
-(section 14, version 1.5), and `trusted_time`, `ratchet`, `start_time` and `time` (section 1, version 1.5); the verifier's cases include bundles with and without `records_head`. Keys in it are
+(section 14, version 1.5), `site` (section 14, version 1.6), and `trusted_time`, `ratchet`, `start_time` and `time` (section 1, version 1.5); the verifier's cases include bundles with and without `records_head`. Keys in it are
 fixed test seeds; never use them for anything else. An implementation conforms when it gives every recorded verdict.
 
 ## 14. Relays and the site key (version 1.5)
@@ -314,11 +325,17 @@ A relay between the desk and the edges of a site tightens, never grants.
   Anything else is refused whole.
 - **What no relay can do.** No operation adds a lease, widens a window, lifts a suspension or ends an edge. A parent
   bundle lifts a suspension; only the officer's ended notice ends an edge.
-- **The site key.** One physical key per site, pinned in each of its edges' enrolment, signs `kc-edge-site-v1` with the
-  node it names, both keys over the same bytes: `{purpose, edge, site_key, node_key, at, reason}`. `purpose` is
-  `provisional` (a replacement that runs on a dead edge's cached bundle until the officer confirms or ends it) or
-  `promotion` (a node made active by hand, section 7.3). The purpose is inside the signed bytes, so a statement made for
-  one never serves as the other.
+- **The site key.** One physical key per site, pinned in each of its edges' enrolment, signs a statement with the node
+  it names, both keys over the same bytes. `purpose` is `provisional` (a replacement that runs on a dead edge's cached
+  bundle until the officer confirms or ends it), signed as `kc-edge-site-v1`: `{purpose, edge, site_key, node_key, at,
+  reason}`; or `promotion` (a node made active by hand, section 7.3), signed as `kc-edge-site-v2` (version 1.6), which
+  adds `not_after`: after `at` and at most 24 hours later. The purpose and the format are inside the signed bytes, so a
+  statement made for one never serves as the other.
+- **A promotion promotes once (version 1.6).** An edge does not act on a promotion after its `not_after`, and the desk
+  refuses one then, and refuses a new activation whose statement's `at` is not after the node's last recorded
+  activation: a spare that is promoted, repaired back and promoted again needs a fresh statement each time. A
+  `kc-edge-site-v1` promotion (version 1.5) is refused from 1.6: it has no expiry, so a copy found later could promote
+  the node again.
 
 ## References
 

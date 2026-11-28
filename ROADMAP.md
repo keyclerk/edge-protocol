@@ -4,6 +4,8 @@ The order of work on the edge protocol. A new version is announced with the KeyC
 edge ports once per version.
 
 ## Done
+- 1.6.0: a promotion statement that expires, so it promotes a node once; a bundle that says which leases the
+  signer left out and why.
 - 1.5.0: the edge's trusted time, the ratchet and the desk's time; how a node of a high-availability edge became
   active; relays that tighten and never grant, and the site key's statements.
 - 1.4.0: the records head echoed, removal confirmations, the lease on evidence entries, a lease ended early, the
@@ -12,9 +14,6 @@ edge ports once per version.
 - 1.2.x: an edge may wait for its next bundle; references cited where first named.
 - 1.1.0: governed roles in the bundle.
 - 1.0.0: the first public specification and conformance set.
-
-## Next: 1.6.0, with KeyClerk 0.29.0
-- #18 An expiry on the site key's promotion statement, so a statement cannot promote a node twice.
 
 ## Later
 - Session constraints carried in the lease, with KeyClerk 0.31.0.

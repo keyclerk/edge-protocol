@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0 (2026-11-28, with KeyClerk 0.29.0)
+- A promotion promotes once (version 1.6, section 14): the site key's promotion statement is `kc-edge-site-v2`, which
+  adds `not_after`, after `at` and at most 24 hours later. An edge does not act on it afterwards; the desk refuses it
+  then, and refuses a new activation whose statement is not newer than the node's last recorded activation. A
+  `kc-edge-site-v1` promotion is refused: without an expiry a copy found later could promote the node again.
+  Provisional replacements stay `kc-edge-site-v1`. New conformance family `site`.
+- A bundle-key rollover is `kc-edge-key-rollover-v2`, signed by both the old bundle key and the edge's officer key,
+  for one edge, served at `GET /edge-key?edge=ID`. An edge refuses `kc-edge-key-rollover-v1`, which the old key alone
+  signed.
+- Escrow and evidence acknowledgements keep their formats; what they mean is stronger. `kc-edge-evidence-ack-v1` names
+  the head of the chain the checking signer itself continued, and `kc-edge-escrow-status-v1` has `confirmed` only once
+  the signer counted both custodians' own fresh sign-ins over the item's digest. An edge still forgets a value only on
+  `confirmed`, and recordings only up to an acknowledged sequence whose head matches its own chain.
+- A bundle says what the signer left out and why (version 1.6, section 5): the optional `dropped`, a list of
+  `{lease_id, why}` where `lease_id` is null for a reason that holds for the whole edge; at most 100 entries, one
+  to four reasons each, at most 200 characters a reason. It informs and never grants. A verifier refuses a present
+  but malformed or null `dropped`. The verifier's conformance cases carry it.
+
 ## 1.5.0 (2026-11-06, with KeyClerk 0.28.0)
 - The edge's trusted time is stated (version 1.5, section 1): every end is judged at the later of the wall clock and
   the trusted time recorded at the last verified bundle plus the boot clock since, so a wall clock set back or held
