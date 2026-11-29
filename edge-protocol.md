@@ -9,7 +9,8 @@ Status: version 1 of the formats named below (`kc-edge-bundle-v3`, `kc-edge-ceil
 bundle (section 5), version 1.2 the bundle long-poll (section 5), both from KeyClerk 0.25.0, version 1.3 the address fetched by
 request (section 7) instead of carried in the bundle, from KeyClerk 0.26.0, and version 1.4 the `lease_ended_early`
 incident, the records head, removals and the bastion declaration (section 7) and ceiling hours rounded up
-(section 5), from KeyClerk 0.27.0. The conformance set
+(section 5), from KeyClerk 0.27.0; version 1.7 the ceiling's optional phoned-unlock rules (section 10), from
+KeyClerk 0.30.0. The conformance set
 in `conformance/edge.json` holds the vectors every implementation must reproduce. Words like "must" are normative. A verifier ignores a member of the bundle body that this version does not name, so an
 optional bundle member can be added without a new format name. Other signed objects (the ceiling, the officer's
 statements) have exactly the members named, and an extra one is refused.
@@ -92,7 +93,8 @@ signature. Two shapes, both JSON [RFC8259]:
   (sealed by the officer), `kc-edge-ended-v2`, `kc-edge-carried-v1`, `kc-edge-key-rollover-v2` (1.6; v1 refused),
   `kc-edge-escrow-ack-v1`, `kc-edge-escrow-status-v1`, `kc-edge-evidence-ack-v1`, `kc-edge-email-v1`, `kc-edge-time-v1`, `kc-policy-release-v1`.
 - **multi-signed** `{"bytes": ..., "signatures": [{"key", "key_id", "signature"}]}`: signed by exactly the keys named
-  (each once, no other); the object inside names its `format`. Format: `kc-edge-officer-v2`.
+  (each once, no other); the object inside names its `format`. Formats: `kc-edge-officer-v2`, the site statements `kc-edge-site-v1`
+  and `kc-edge-site-v2` (section 11) and `kc-edge-site-pin-v1` (1.7, section 11).
 
 Canonical JSON [RFC8259]: sorted keys, no spaces, UTF-8, integers 0 to 2^53-1 and strings only (no floats). It is
 not JCS [RFC8785], which formats numbers and orders keys differently. Base64 [RFC4648] is canonical
@@ -111,7 +113,8 @@ ceiling (the officer's sealed kc-edge-ceiling-v2, exactly as sealed) | null,
 policy {modules {edge, ceiling: {sha256}}, release (sealed manifest) | null, entrypoints},
 governed_roles [{displayName, externalId?}] (optional, version 1.1),
 records_head {revision, head, size?} (optional, version 1.4),
-dropped [{lease_id | null, why [text]}] (optional, version 1.6)
+dropped [{lease_id | null, why [text]}] (optional, version 1.6),
+unlock_limits {max_minutes, per_hour} (optional, version 1.7)
 ```
 
 The newest bundle is complete: anything the edge holds that is not in it has ended. A verifier refuses: a wrong
@@ -173,7 +176,7 @@ version 1.5, `now_start` (the earlier reading: starts, section 1). Run `conforma
 
 | Call | Body | Answer |
 |---|---|---|
-| `POST /edge/report` | `{applied_serial, attestation {profile, ...}, drift [text]}`, and from version 1.4, each optional: `records_head` (the bundle's, echoed), `removals [{lease_id, system, at}]` and `bastion {product, version, capabilities [token], adapter? [token]}` (section 7.1) | `{ok}`; the profile is claimed until quotes are verified; a change raises an incident, as does a change of the declared bastion |
+| `POST /edge/report` | `{applied_serial, attestation {profile, ...}, drift [text]}`, and from version 1.4, each optional: `records_head` (the bundle's, echoed), `removals [{lease_id, system, at}]` and `bastion {product, version, capabilities [token], adapter? [token]}` (section 7.1); from version 1.7, optional, `unlocks [{node, nonce, person, target, fingerprint, minutes, receipt, granted_at, ended_at}]` (section 10) | `{ok}`; the profile is claimed until quotes are verified; a change raises an incident, as does a change of the declared bastion |
 | `POST /edge/relay` | `{key_id, envelope, purpose: "lease:<id>"}` to a holder of that lease; envelope context equal to purpose | `{relay_id}` |
 | `POST /edge/escrow` | `{system, item_id, envelopes [{key_id, envelope}] x2}` to designated custodians; context `escrow:<system>:<item>` | sealed escrow ack, once the checking signer recorded the digest of both halves and their two custodians |
 | `GET /edge/escrow/{item}` | | sealed status; forget the value only when `confirmed`, which the signer sets once it counted both custodians' own fresh sign-ins over the item's digest |
@@ -197,6 +200,8 @@ desk without the log). A verifier refuses a bundle whose `records_head` is prese
 time with its zone, at most 500 per report): the leaver proof. The desk keeps the first confirmation of each lease
 and refuses a time after its own clock.
 
+`unlocks` (version 1.7, at most 50 per report) lists the grants the edge made from phoned unlock codes, each with the receipt it showed (section 10), `granted_at` a time with its zone, and `ended_at` null until the grant ended. The desk matches each grant to the code its approver read, by `node` and `nonce`, notes its use and end, and checks the receipt; a grant no code was read for, or one whose person, target, fingerprint, minutes or receipt differ, is an incident. An edge reports a grant again once it ended.
+
 `bastion` declares what the bastion behind the edge enforces by itself, so the desk knows what still holds while the
 agent is down. `product` and `version` are text of at most 64 characters. `capabilities` are tokens of the bastion:
 
@@ -212,7 +217,8 @@ agent is down. `product` and `version` are text of at most 64 characters. `capab
 | `second_key` | asks for a second key or factor at session start, at the bastion (an identity provider's own factor is not declared) |
 
 `adapter` lists what the edge's adapter does beyond the profile below: `reads_hardening` (it reads and restores the
-bastion's hardening, and reports each weakness as `drift`). The desk keeps tokens it does not know apart and never
+bastion's hardening, and reports each weakness as `drift`); `names_person` (version 1.7: it names the person an
+account is for in the bastion account's description, so an administrator at the bastion sees whose account it is). The desk keeps tokens it does not know apart and never
 refuses them, so a newer agent works with an older desk. A report without `bastion` means unknown, never a bastion
 without capabilities.
 
@@ -277,6 +283,29 @@ fingerprint: it is neither enrolled nor bound, so a software key under a hardwar
 conformance families `ssh_fingerprint` (type and fingerprint) and `unlock_binding` (the verdicts) pin both. A node computes the
 fingerprint the same way from the key the person presents, so a code read for one key never installs another. The
 incident keeps the full fingerprint and the nonce, so the edge's grant can be matched to the code read.
+
+From version 1.7 a phoned unlock needs the officer's consent in the sealed ceiling: its optional member `unlock`,
+`{persons [anchor], roles [name], targets [name], max_minutes (1 to 1440), basic (boolean)}`, exactly these members,
+`targets` not empty. The ceiling module (section 6) judges an entry `{kind "unlock", person, roles, targets, minutes,
+attested_profile}`: allowed only when the ceiling has `unlock`, the person is one of its `persons` or holds one of its
+`roles`, every target is one of its `targets`, `minutes` is at
+most its `max_minutes` (the policy's `unlock_max_minutes` caps it further), and the edge is assured by its ceiling and
+its attestation, or `basic` is true. A ceiling without `unlock` allows no phoned unlock. As for leases (a role admits only at the low class, because core administrators control group membership), only low-class leases count. On the node, `roles` is the union of the `roles` of the low-class leases for that person and target in the bundle the node last verified, whatever their window (live, not yet started, past `until` or past the horizon), except a lease whose id is in that bundle's `revoked`; a lease the bundle does not carry counts as ended, and visit leases carry no roles. The desk uses the roles of the person's live low-class leases for the target, which the binding above already requires; where the two differ, the desk's answer decides whether a code is computed, and the node's own check can only refuse more. The desk and the checking
+signer refuse a code the ceiling does not allow, and the node, which runs the same module, admits no code it does not
+allow. As for leases, an edge whose officer is not independent of the core takes no phoned unlock. Each nonce reads one code: the desk and the signer refuse a second code for a nonce already read for the edge. Because a ceiling has exactly its members (section 4), an edge before 1.7 refuses a ceiling that carries
+`unlock`, and with it every lease: the officer adds `unlock` only once the edge runs 1.7. The `ceilings` conformance
+family gives the member's form.
+
+From version 1.7 a node that granted from a code shows a receipt, which the person reads back to the approver:
+
+```
+receipt = base32(HMAC-SHA256(secret, "kc-unlock-v2-receipt|edge|node|person|fingerprint|target|nonce|minutes|code"))[:6]
+         (the same secret as the code; base32 as for the code; the first 6 characters)
+```
+
+Nothing that could give the receipt back is kept or shown: the checking signer recomputes it from the code's fields with its own unlock key whenever one is checked, and answers only whether it matches. The approver who read the code notes what the person reads back (`POST /edges/{edge_id}/unlock-receipt`, `{nonce, receipt, node?}`); the signer allows three attempts per code, after which the code's receipt is locked, and a match is final. Every attempt is kept on the incident; the first wrong receipt and a lock are incidents: the code may not have reached the node it was bound to. Six characters are enough only because the attempts are so few. The edge reports each grant with its receipt (section 7, `unlocks`); a node reports only the grants it made itself, and the desk refuses a report whose `unlocks` name another node than the one that signed it.
+
+From version 1.7 the bundle carries the policy's phoned-unlock limits, `unlock_limits {max_minutes (1 to 1440), per_hour (1 to 60)}` (edge.rego's `unlock_max_minutes` and `unlock_per_hour`): a node admits no code for more minutes than `max_minutes` and takes at most `per_hour` codes an hour, so its limits follow the policy rather than a value it was built with. The limits only tighten: a node applies the lower of the bundle's value and its own built-in limit, never more. Each node counts the codes it took itself (`per_hour` per node); the desk counts every code it reads for the edge. A verifier refuses the member when it is malformed or null; a bundle without it leaves the node's own limits in force. The conformance family `unlock_receipt` gives the receipt from either side.
 
 ## 11. The lifecycle
 - **Rotation**: the root or the officer proposes, the security officer's key completes; a new enrolment key, unlock key
@@ -344,6 +373,7 @@ A relay between the desk and the edges of a site tightens, never grants.
   reason}`; or `promotion` (a node made active by hand, section 7.3), signed as `kc-edge-site-v2` (version 1.6), which
   adds `not_after`: after `at` and at most 24 hours later. The purpose and the format are inside the signed bytes, so a
   statement made for one never serves as the other.
+- **Pinning the site key (version 1.7).** An enrolment or a rotation that sets or changes the site key carries its pin: `kc-edge-site-pin-v1`, `{edge, site_key, officer_key, at}`, signed by the site key and the edge's officer over the same bytes. The site key so proves it is held and the officer agrees to it, so no core administrator can set or swap the key that may promote a node. A rotation without `site_key` keeps the one in force. No node or site key an edge has ever held serves another edge (one officer may serve many edges), a key an edge retired never comes back, the site key is never a node's key or the officer's in the state a rotation leaves, and a rotation older than one already applied for the edge is refused.
 - **A promotion promotes once (version 1.6).** An edge does not act on a promotion after its `not_after`, and the desk
   refuses one then, and refuses a new activation whose statement's `at` is not after the node's last recorded
   activation: a spare that is promoted, repaired back and promoted again needs a fresh statement each time. A

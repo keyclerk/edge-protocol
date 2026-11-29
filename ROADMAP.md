@@ -4,6 +4,8 @@ The order of work on the edge protocol. A new version is announced with the KeyC
 edge ports once per version.
 
 ## Done
+- 1.7.0: phoned unlock on the wire: only with the officer's consent in the ceiling, a receipt read back,
+  each grant reported, the policy's unlock limits; the site key's pin.
 - 1.6.0: a promotion statement that expires, so it promotes a node once; a bundle that says which leases the
   signer left out and why.
 - 1.5.0: the edge's trusted time, the ratchet and the desk's time; how a node of a high-availability edge became
