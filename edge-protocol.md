@@ -265,6 +265,14 @@ the network. The node shows person, target, the hardware key's fingerprint, a no
 not that person enters them at the desk (within the policy's `unlock_max_minutes` and `unlock_per_hour` per edge) and
 reads the code over a call-back. The node recomputes it. Every unlock is a logged change and an incident.
 
+From KeyClerk 0.29.1 the desk and its checking signer compute a code only when `fingerprint` is the OpenSSH SHA256
+fingerprint (`SHA256:` and the unpadded base64 [RFC4648] of the key blob's SHA-256 [FIPS180-4]) of one of the person's
+enrolled FIDO hardware keys (`sk-ssh-ed25519@openssh.com` or `sk-ecdsa-sha2-nistp256@openssh.com`, not ended) and the
+person holds a lease for `target` at this edge at that moment; otherwise they refuse with the reason. The conformance
+families `ssh_fingerprint` and `unlock_binding` give the fingerprint form and the verdicts. A node computes the
+fingerprint the same way from the key the person presents, so a code read for one key never installs another. The
+incident keeps the full fingerprint and the nonce, so the edge's grant can be matched to the code read.
+
 ## 11. The lifecycle
 - **Rotation**: the root or the officer proposes, the security officer's key completes; a new enrolment key, unlock key
   or officer, the (new) officer and the edge cosigning a statement with purpose `rotation` that states the node whole.
