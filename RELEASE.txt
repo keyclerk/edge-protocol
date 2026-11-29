@@ -1,5 +1,5 @@
 profile: edge-protocol
-KeyClerk: 0.29.0
+KeyClerk: 0.29.1
 files:
   .clusterfuzzlite/Dockerfile  sha256 ed07bd08d153db12adc2ace9d881b915d1aeef7125fd6ce3b0a5e3f26f653c53
   .clusterfuzzlite/build.sh  sha256 a789d6632c92ec3d545365e629ef71395f80998851798b259d6e133e8dd4b3f0
@@ -33,13 +33,13 @@ files:
   brand/keyclerk-lockup-light.svg  sha256 ad0bc0750e72ed3e3ae229a3a63e974cffea4ba36d1e4281ddc89ef11c3028d6
   brand/keyclerk-social.png  sha256 ab2a9e76be72238a16672e83686db5ce6abf787e6c2378c0679781ec68ef8d67
   changelog.d/README.md  sha256 cc218d17f1f274c080ed5676399a3f661d29067b84c19000d56c2531a192de79
-  conformance/edge.json  sha256 1fe360764570a0fae7b1c44ddcf39baeef1df37171f9d5aa3f1e144b28583781
-  edge-protocol.md  sha256 5ec96cb2f6d0aa4bda45f27639dc49877361577673a6bf481c3d3ff83b4302f0
+  conformance/edge.json  sha256 c83d279fd2c684ff82c9351b99f16f09e761ca51c0e0c180908609aa4c693965
+  edge-protocol.md  sha256 82b539f8e7b8b8359bf6a03668fe8c9e12aae49826c3aa213327f808dbe34f38
   ruff.toml  sha256 89182d0831ecb50381fb1803bd5d9fb47829131be9d102bc655bd1276ef996cb
   tools/changelog.py  sha256 c1c22b17b0969e5bf8cd5f310b1332c64703f643e5e77f3c1f26ec395dbd1043
   tools/check.py  sha256 82d5540a7dfc077b41a28afd9099644306e168f49505da7b5947a76891034e9a
   tools/envelope.py  sha256 b5f2ad3a3b915ef09876e1c69ea588bd4ad88177e5a3003b16b47c4a8de6d311
   tools/fuzz_envelope.py  sha256 960f6e5a8b468fcd08d94c7d9a24817dcb53341f244e8e33e293e1025756ac7c
-  tools/leak_gate.py  sha256 3512d44f035dcfa39d9a640eceb761d7cade9d27e9ec1889fdcbe262f4bcb713
+  tools/leak_gate.py  sha256 07d39367118d11fb529416948b6893a319f78b1125c4659aef8821b8335eafc5
   tools/public_text_check.py  sha256 21383f2559bfbceacde7e4ce9f611fe078b1f3124c86a907383a1bf5d2f28a06
   tools/requirements-ci.txt  sha256 d60b207cdee89c63239112987f89248e191aca130c151233bd8fd3758e289fea
