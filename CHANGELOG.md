@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.7.0 (2026-11-29, with KeyClerk 0.30.0)
+- Section 10: a key's type is read from its blob, never from the key line's label (RFC 4251, RFC 8709, OpenSSH
+  PROTOCOL.u2f, an application starting `ssh:`); a line that does not parse as its type has no type and no
+  fingerprint, so a software key under a hardware key's label is neither enrolled nor bound. `ssh_fingerprint` gives
+  `key_type` beside `fingerprint`.
+- Section 10: from KeyClerk 0.29.1 a phoned unlock code is computed only for one of the person's enrolled FIDO
+  hardware keys and a target they hold a lease for at that edge; the conformance families `ssh_fingerprint` and
+  `unlock_binding` give the fingerprint form and the verdicts.
+- Phoned unlock only with the officer's consent (version 1.7, section 10): the ceiling's optional `unlock` member,
+  `{persons, roles, targets, max_minutes, basic}`, judged by the ceiling module as the entry kind `unlock` with
+  `minutes`. Roles are those of the person's low-class leases for the target (on the node: in its last verified
+  bundle, any window, never revoked); without `unlock` no phoned unlock. An edge before 1.7 refuses a ceiling that
+  carries the member, and with it every lease. Conformance: the `ceilings` family and ten unlock-decision cases.
+- The site key's pin (version 1.7, section 11): `kc-edge-site-pin-v1`, `{edge, site_key, officer_key, at}`, signed by
+  the site key and the officer, whenever a site key is set or changed. No node or site key an edge has held serves
+  another edge, and a retired key never returns. The adapter ability `names_person` (section 7.1). Conformance:
+  `site_pin`.
+- The bundle's optional `unlock_limits {max_minutes, per_hour}` (version 1.7): the policy's phoned-unlock limits; a
+  node applies the lower of these and its own, counting per node. A verifier refuses the member malformed or null.
+- The receipt (version 1.7, section 10): a node that granted from a code shows 6 base32 characters of HMAC-SHA256
+  under the unlock secret over `kc-unlock-v2-receipt`, the unlock's fields and the code, which the person reads back;
+  three attempts per code. The report's optional `unlocks` member lists each grant, for the node that signed the
+  report only. Each nonce reads one code. Conformance: `unlock_receipt`.
+
 ## 1.6.0 (2026-11-28, with KeyClerk 0.29.0)
 - A promotion promotes once (version 1.6, section 14): the site key's promotion statement is `kc-edge-site-v2`, which
   adds `not_after`, after `at` and at most 24 hours later. An edge does not act on it afterwards; the desk refuses it
