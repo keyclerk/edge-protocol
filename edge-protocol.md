@@ -268,8 +268,13 @@ reads the code over a call-back. The node recomputes it. Every unlock is a logge
 From KeyClerk 0.29.1 the desk and its checking signer compute a code only when `fingerprint` is the OpenSSH SHA256
 fingerprint (`SHA256:` and the unpadded base64 [RFC4648] of the key blob's SHA-256 [FIPS180-4]) of one of the person's
 enrolled FIDO hardware keys (`sk-ssh-ed25519@openssh.com` or `sk-ecdsa-sha2-nistp256@openssh.com`, not ended) and the
-person holds a lease for `target` at this edge at that moment; otherwise they refuse with the reason. The conformance
-families `ssh_fingerprint` and `unlock_binding` give the fingerprint form and the verdicts. A node computes the
+person holds a lease for `target` at this edge at that moment; otherwise they refuse with the reason. A key's type is
+read from its blob, never from the line's label: the blob's strings [RFC4251] must be exactly those of the type the
+line names, the first being that type: `ssh-ed25519`, a 32-byte key [RFC8709]; `sk-ssh-ed25519@openssh.com`, a 32-byte
+key and an application; `sk-ecdsa-sha2-nistp256@openssh.com`, `nistp256`, an uncompressed point on P-256 [SEC1] and an
+application [OPENSSH-U2F]; an application starts with `ssh:`. A line whose blob does not parse so has no type and no
+fingerprint: it is neither enrolled nor bound, so a software key under a hardware key's label never passes. The
+conformance families `ssh_fingerprint` (type and fingerprint) and `unlock_binding` (the verdicts) pin both. A node computes the
 fingerprint the same way from the key the person presents, so a code read for one key never installs another. The
 incident keeps the full fingerprint and the nonce, so the edge's grant can be matched to the code read.
 
@@ -349,12 +354,16 @@ A relay between the desk and the edges of a site tightens, never grants.
 
 ### Normative
 - [FIPS180-4] NIST, *Secure Hash Standard (SHS)*, FIPS 180-4: SHA-256. <https://doi.org/10.6028/NIST.FIPS.180-4>
+- [OPENSSH-U2F] OpenSSH, *PROTOCOL.u2f*: the sk-ssh-ed25519 and sk-ecdsa-sha2-nistp256 public key formats.
+  <https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f>
 - [OPA-WASM] Open Policy Agent, *WebAssembly*: the ABI of compiled policies an edge loads.
   <https://www.openpolicyagent.org/docs/latest/wasm/>
 - [RFC2104] H. Krawczyk, M. Bellare, R. Canetti, *HMAC: Keyed-Hashing for Message Authentication*.
   <https://www.rfc-editor.org/rfc/rfc2104>
 - [RFC4648] S. Josefsson, *The Base16, Base32, and Base64 Data Encodings*: base64, base64url without padding (section 5),
   base32 (section 6). <https://www.rfc-editor.org/rfc/rfc4648>
+- [RFC4251] T. Ylonen, C. Lonvick, *The Secure Shell (SSH) Protocol Architecture*: data type representations
+  (section 5). <https://www.rfc-editor.org/rfc/rfc4251>
 - [RFC5869] H. Krawczyk, P. Eronen, *HMAC-based Extract-and-Expand Key Derivation Function (HKDF)*.
   <https://www.rfc-editor.org/rfc/rfc5869>
 - [RFC7643] P. Hunt et al., *System for Cross-domain Identity Management: Core Schema*: the Group resource (section 4.2).
@@ -365,6 +374,8 @@ A relay between the desk and the edges of a site tightens, never grants.
   <https://www.rfc-editor.org/rfc/rfc8032>
 - [RFC8259] T. Bray, *The JavaScript Object Notation (JSON) Data Interchange Format*.
   <https://www.rfc-editor.org/rfc/rfc8259>
+- [RFC8709] B. Harris, L. Velvindron, *Ed25519 and Ed448 Public Key Algorithms for the Secure Shell (SSH) Protocol*:
+  the ssh-ed25519 public key format (section 4). <https://www.rfc-editor.org/rfc/rfc8709>
 - [SEC1] Certicom Research, *SEC 1: Elliptic Curve Cryptography*, version 2.0: point encoding (section 2.3.3).
   <https://www.secg.org/sec1-v2.pdf>
 - [SP800-186] NIST, *Recommendations for Discrete Logarithm-based Cryptography: Elliptic Curve Domain Parameters*:
