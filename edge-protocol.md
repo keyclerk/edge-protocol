@@ -10,7 +10,8 @@ bundle (section 5), version 1.2 the bundle long-poll (section 5), both from KeyC
 request (section 7) instead of carried in the bundle, from KeyClerk 0.26.0, and version 1.4 the `lease_ended_early`
 incident, the records head, removals and the bastion declaration (section 7) and ceiling hours rounded up
 (section 5), from KeyClerk 0.27.0; version 1.7 the ceiling's optional phoned-unlock rules (section 10), from
-KeyClerk 0.30.0. The conformance set
+KeyClerk 0.30.0; version 1.8 rolling leases (section 5), and version 1.9 the active node of a two-node edge, one node
+ended alone and the officer's bindings of a person's sign-in (sections 5, 7.3 and 11), from KeyClerk 0.32.0. The conformance set
 in `conformance/edge.json` holds the vectors every implementation must reproduce. Words like "must" are normative. A verifier ignores a member of the bundle body that this version does not name, so an
 optional bundle member can be added without a new format name. Other signed objects (the ceiling, the officer's
 statements) have exactly the members named, and an extra one is refused.
@@ -165,6 +166,43 @@ login by e-mail fetches the address when it sets the credential (section 7, `GET
 and keeps it nowhere. A lease's `person` is an opaque identifier, never parsed: on a desk that keeps the signed
 change log it is KeyClerk's internal anchor (`kc:` and 32 hex characters), not the identity broker's id.
 
+Rolling leases (version 1.8, #53). An officer may sign a ceiling with `rolling: true` (an optional member,
+as `unlock`; any other value is refused, and a verifier before 1.8 refuses the unknown member, so it fails closed).
+Under it `max_lease_hours` bounds each window, not the whole grant: a membership longer than the ceiling reaches the
+edge one window at a time instead of being dropped. The window is `keyclerk.edge.roll_window`: with `step` = half the
+window in seconds and `tick` the latest multiple of `step` since the epoch at or before the cut time minus 300
+seconds, `from` = max(membership start, tick) and `until` = min(`from` + window, membership end); a lease from a
+membership carries the membership's end as `ends`. The window is the ceiling for a membership's lease and the smaller
+of the class's horizon and the ceiling for a derived lease. Every cut between two ticks gives the same window, so a
+waiting pull still waits. A later bundle may carry the same `lease_id` with a later window: that is a renewal, not a
+new lease. An agent moves the bastion's grant to the new `until` and keeps open sessions (the adapter reports
+`extends_grants`, section 7.2), records each window step (lease id, old and new `until`, bundle serial), and reports
+the serial it applied. A verifier refuses a lease whose `until` is after its `ends` (it is left out, as one the
+ceiling refuses), and a bundle whose `ends` does not read as a time. A window that ends without a renewal ends the
+lease and its sessions, as any lease end does. An edge cut off from the desk keeps a lease until the earliest of its
+window's end, its class's horizon from the bundle's issue and `max_offline_hours`: at least half the window less
+five minutes after the last bundle it got. On a two-node edge, a node that becomes active pulls before it applies a
+window end shorter than the one the bastion holds. A removal confirmation is kept per lease and window: a rolled
+lease may end at a lapsed window, return after a pull and end again.
+
+Bindings (version 1.9). A ceiling may carry `bindings` (an optional member, as `unlock` and `rolling`;
+a verifier before 1.9 refuses it, so it fails closed): `{anchor: {username?, keys?}}`, each anchor one that `persons`
+names. A bound `username` must equal the lease's `username`; a bound `keys` (1 to 4) must hold the fingerprint of the
+lease's person key, `keyclerk.edge.person_key_fingerprint(public_key, ssh_key)`: the first 32 hex characters of the
+SHA-256 [FIPS180-4] of `kc-person-key-v1|` + the relay key + `|` + the SSH key's type and body (empty without one). A lease or
+visit lease that breaks its person's binding is left out, as one the ceiling refuses (`refused_by_ceiling`). A person
+without a binding is bound by nothing. Leases and visit leases carry `ssh_key` from version 1.9 so the fingerprint can
+be computed; `edge_cli fingerprint` gives it, for the officer to compare with the person out of band before binding.
+
+The active node (version 1.9). On an edge with two nodes the bundle may carry `active {node_key, since}`: the
+enrolment key id of the node the desk records as active, and when it became so. A node whose own key id is not
+`node_key` takes no new lease or visit lease (the reference verifier returns `standby: true` and none live); it still
+applies revocations, ends and the ended notice, and assignments it already applied run to their own `until`. Without
+`active` nothing is fenced. The desk names another node only when the recorded one is silent (no pull for 15
+minutes) or ended, or on a verified break-glass promotion; otherwise it raises `activation_conflict` and keeps the
+recorded node. Fencing stops an honest node only: a node that never pulls keeps its last bundle until its windows
+end, bounded by `max_offline_hours`, so a node that leaves (for repair, or not trusted) is ended (section 11).
+
 ## 6. Policy in the edge
 `edge.wasm` (entrypoints `keyclerk/edge/settings`, `admit`, `visit_window`, `attestation`) and `ceiling.wasm`
 (`keyclerk/ceiling/decision`) are named in the bundle by hash and fetched by hash; evaluate them in process (any
@@ -198,7 +236,7 @@ desk without the log). A verifier refuses a bundle whose `records_head` is prese
 
 `removals` confirm that the bastion's assignment of a lease was removed (`lease_id`, the bastion as `system`, `at` a
 time with its zone, at most 500 per report): the leaver proof. The desk keeps the first confirmation of each lease
-and refuses a time after its own clock.
+in each window (version 1.8: the lease's `until` in the newest bundle) and refuses a time after its own clock.
 
 `unlocks` (version 1.7, at most 50 per report) lists the grants the edge made from phoned unlock codes, each with the receipt it showed (section 10), `granted_at` a time with its zone, and `ended_at` null until the grant ended. The desk matches each grant to the code its approver read, by `node` and `nonce`, notes its use and end, and checks the receipt; a grant no code was read for, or one whose person, target, fingerprint, minutes or receipt differ, is an incident. An edge reports a grant again once it ended.
 
@@ -218,7 +256,10 @@ agent is down. `product` and `version` are text of at most 64 characters. `capab
 
 `adapter` lists what the edge's adapter does beyond the profile below: `reads_hardening` (it reads and restores the
 bastion's hardening, and reports each weakness as `drift`); `names_person` (version 1.7: it names the person an
-account is for in the bastion account's description, so an administrator at the bastion sees whose account it is). The desk keeps tokens it does not know apart and never
+account is for in the bastion account's description, so an administrator at the bastion sees whose account it is);
+`extends_grants` (version 1.8: it moves a grant's expiry to a renewed window's `until` without ending its sessions;
+under a rolling ceiling the desk raises `rolling_without_extends` once while an edge does not report it). The desk
+keeps tokens it does not know apart and never
 refuses them, so a newer agent works with an older desk. A report without `bastion` means unknown, never a bastion
 without capabilities.
 
@@ -237,7 +278,8 @@ majority with the site's own witness device) or `break_glass`, `at` a time with 
 carries the site key's `promotion` statement (section 14) whole, for this edge and this node, and only it carries one;
 the desk verifies it against the edge's site key and refuses an activation it cannot verify. The desk keeps which node
 is active, and raises an incident when the active node changes and for every break-glass promotion. A node never
-becomes active on its own timer: the election is the edge implementation's, with a third vote.
+becomes active on its own timer: the election is the edge implementation's, with a third vote. From version 1.9 a
+node's report may say `standby: true` when its bundle names another node active (section 5).
 
 ## 8. Envelopes to people
 `kc-relay-v1`: `{format, epk, nonce, ct, context}`: X25519 [RFC7748] with a fresh key, HKDF-SHA256 [RFC5869] (salt
@@ -314,7 +356,12 @@ From version 1.7 the bundle carries the policy's phoned-unlock limits, `unlock_l
 - **Ended**: an ended edge's signed requests are answered `410` with a sealed `kc-edge-ended-v2`
   `{edge, ended, reason, enrolment_keys [key ids]}`: revocation, not an outage. The agent acts on it only when it
   verifies: the pinned bundle key, its own edge id, and its own enrolment key's id in `enrolment_keys`, so a captured
-  notice never ends a later enrolment.
+  notice never ends a later enrolment. From KeyClerk 0.31.0 `reason` is a neutral code (`ended`, `revoked`), never
+  the free text an administrator gave: why something happened stays out of what the desk signs and sends.
+- **One node ended (version 1.9)**: `end_edge_node` (proposed by the edge's officer or the root, completed with the
+  security officer's key) ends one node of a two-node edge. That node's signed requests are answered `410` with a
+  `kc-edge-ended-v2` naming only its key; it stops and wipes as an ended edge does. The other node, the ceiling and
+  the leases stay. A node ended this way returns only by a new enrolment; a key rotated out is refused, not ended.
 - **Silence**: no pull for `pull_max_hours` (24 by default) raises one silence incident at the desk.
 - **Incidents**: up to 60 an hour from an edge; the officer or the security officer closes them.
 - **Bundle key rollover** (version 1.6): `GET /edge-key?edge=ID` carries the edge's own `rollover` when the key

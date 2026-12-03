@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.9.0 (2026-12-03, with KeyClerk 0.32.0)
+Versions 1.8 and 1.9, announced together. Each new ceiling member is optional and fails closed: a verifier before
+its version refuses it.
+- Rolling leases (version 1.8, section 5): a ceiling signed with `rolling: true` bounds each window, not the whole
+  grant, so a membership longer than the ceiling reaches the edge one window at a time. The window is
+  `keyclerk.edge.roll_window`; a lease from a membership carries the membership's end as `ends`, and a verifier
+  refuses a lease whose `until` is after its `ends`. A later bundle with the same `lease_id` and a later window is a
+  renewal: the agent moves the grant, keeps open sessions and records each step.
+- Bindings (version 1.9, section 5): a ceiling may bind a person's bastion `username` and person keys
+  (`bindings`, by fingerprint, `keyclerk.edge.person_key_fingerprint`); a lease that breaks its person's binding is
+  left out as refused by the ceiling. Leases and visit leases carry `ssh_key`.
+- The active node (version 1.9, sections 7.3 and 11): on a two-node edge the bundle may name the active node
+  (`active {node_key, since}`); a node it does not name takes no new lease and still applies every end. One node can
+  be ended alone: its ended notice names only its key, and it stops and wipes.
+- The conformance set holds vectors for each: rolling windows and `ends`, bindings by username and key, and the
+  active node's fencing.
+
 ## 1.7.0 (2026-11-29, with KeyClerk 0.30.0)
 - Section 10: a key's type is read from its blob, never from the key line's label (RFC 4251, RFC 8709, OpenSSH
   PROTOCOL.u2f, an application starting `ssh:`); a line that does not parse as its type has no type and no

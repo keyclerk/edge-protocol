@@ -1,5 +1,5 @@
 profile: edge-protocol
-KeyClerk: 0.30.0
+KeyClerk: 0.32.0
 files:
   .clusterfuzzlite/Dockerfile  sha256 ed07bd08d153db12adc2ace9d881b915d1aeef7125fd6ce3b0a5e3f26f653c53
   .clusterfuzzlite/build.sh  sha256 a789d6632c92ec3d545365e629ef71395f80998851798b259d6e133e8dd4b3f0
@@ -15,7 +15,7 @@ files:
   .github/workflows/public-text.yml  sha256 97151acd9e843db1ea2c78b98b98292f988895bbda4692e5c948c148f86e2907
   .github/workflows/release.yml  sha256 77fa1b2e9935690d3531abf405a0817916fb9bbd7305037ee08000e209162518
   .github/workflows/scorecard.yml  sha256 d70e6bd065e5245a2caba8ba7e544d45e9969b6bfa465249f49a2b35ebe13c7e
-  CHANGELOG.md  sha256 5d324b2e44a6317950167fb4a3cc4570563dc6fb4a34bf114b2be2590bae8117
+  CHANGELOG.md  sha256 cfad780dd2a10e77d2146811d251b2f1087f22083e3d632544c7f5c9ad39c2c0
   CODE_OF_CONDUCT.md  sha256 ef45f8b74bed9f725eba033667af8893b1c2c352d910ef3efc2478874eb5ba29
   CONTRIBUTING.md  sha256 f77b3e5022d6cce78cf9f2c0ef76b72f0aae152ecc2c1ac26a9e1970eb85bb02
   GOVERNANCE.md  sha256 044c01971815d1e8c5298e188826b6d402d9d63938781a3ab9c142ade434d4fb
@@ -25,7 +25,7 @@ files:
   NOTICE  sha256 4b0639b8f675242eb30284552f31497a7010cf3e49c954bb24d6b7fbae43a660
   README.md  sha256 613bbea4b2b53c934c6543e77881fd5c331b9cc52cd34e4523f3ac1584d84afc
   REUSE.toml  sha256 c0441bb346d34f3ecaa91428125018597fee3ffec11308dab42bb34c0d2a1f1a
-  ROADMAP.md  sha256 68ea07bfc6f2dca25a9616824919ae7900f249c99f09bb0bf333c9650b99fdab
+  ROADMAP.md  sha256 d490518d2faf758a306f503b0b14a4523ae9cd77499c2ab42c4f80373031bcfe
   SECURITY.md  sha256 2875b8b6ea9155b67acfc4e6f2d9eebd6dd95d079ca18fa664d4b345b01f6034
   SUPPORT.md  sha256 22ff2b9f27d4b86aae872c1ad172c4d622d1652ce361d57e3e674424f462bba5
   TRADEMARK.md  sha256 b2553b3c96f2f807baf504fe711edb5f5beb19d936c010d90fd8b4aa6eb77c70
@@ -33,13 +33,13 @@ files:
   brand/keyclerk-lockup-light.svg  sha256 ad0bc0750e72ed3e3ae229a3a63e974cffea4ba36d1e4281ddc89ef11c3028d6
   brand/keyclerk-social.png  sha256 ab2a9e76be72238a16672e83686db5ce6abf787e6c2378c0679781ec68ef8d67
   changelog.d/README.md  sha256 cc218d17f1f274c080ed5676399a3f661d29067b84c19000d56c2531a192de79
-  conformance/edge.json  sha256 dbec1aaef0ff932557e788b98a491cf794fabe96ac5d26cc1a6cc80f9809eb7c
-  edge-protocol.md  sha256 65e344d9c510403065b08181b21501dffd5467d7cb7b3200626a39477a4509e3
+  conformance/edge.json  sha256 af0c5e1286bee286c52114e62329887e3664f2aca58e147b9efb85146454fd17
+  edge-protocol.md  sha256 b1000882b2e5742408f56e2fd7567981c9e31c53af230274b5c6a01d09177487
   ruff.toml  sha256 89182d0831ecb50381fb1803bd5d9fb47829131be9d102bc655bd1276ef996cb
   tools/changelog.py  sha256 c1c22b17b0969e5bf8cd5f310b1332c64703f643e5e77f3c1f26ec395dbd1043
   tools/check.py  sha256 82d5540a7dfc077b41a28afd9099644306e168f49505da7b5947a76891034e9a
   tools/envelope.py  sha256 b5f2ad3a3b915ef09876e1c69ea588bd4ad88177e5a3003b16b47c4a8de6d311
   tools/fuzz_envelope.py  sha256 960f6e5a8b468fcd08d94c7d9a24817dcb53341f244e8e33e293e1025756ac7c
-  tools/leak_gate.py  sha256 fd915b4995635b08c1d7128a9bcf1f75245732f6fe53ba48e6056bd5a9eefd1f
+  tools/leak_gate.py  sha256 08d060b83da21bcccaaead53751fd26570bb898157de879eb3cef76e7f7ae4f9
   tools/public_text_check.py  sha256 21383f2559bfbceacde7e4ce9f611fe078b1f3124c86a907383a1bf5d2f28a06
   tools/requirements-ci.txt  sha256 d60b207cdee89c63239112987f89248e191aca130c151233bd8fd3758e289fea
