@@ -4,6 +4,8 @@ The order of work on the edge protocol. A new version is announced with the KeyC
 edge ports once per version.
 
 ## Done
+- 1.9.0 (with 1.8): rolling leases, the officer's bindings of a person's sign-in, the active node of a two-node
+  edge and one node ended alone.
 - 1.7.0: phoned unlock on the wire: only with the officer's consent in the ceiling, a receipt read back,
   each grant reported, the policy's unlock limits; the site key's pin.
 - 1.6.0: a promotion statement that expires, so it promotes a node once; a bundle that says which leases the
@@ -18,4 +20,4 @@ edge ports once per version.
 - 1.0.0: the first public specification and conformance set.
 
 ## Later
-- Session constraints carried in the lease, with KeyClerk 0.31.0.
+- Session constraints carried in the lease, with KeyClerk 0.33.0.
